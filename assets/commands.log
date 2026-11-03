@@ -1,0 +1,33 @@
+echo "-----------------------------------------------------------------------------------------------------------------"
+echo "Starting the C Micro Project of Smart Home Management System"
+echo "-----------------------------------------------------------------------------------------------------------------"
+cd ~/Workspace/snu/sem-1/c-fundamentals/
+mkdir -p assignments
+cd assignments
+mkdir -p micro
+cd micro
+mkdir -p project-39
+cd project-39
+ls
+nvim readme.md
+mkdir assets docs
+mkdir -p assets/{images,plans}
+mkdir -p assets/images/{source,output}
+mkdir src include
+sudo pacman -Syu
+sudo pacman -S --needed clang gcc cmake make
+gcc --version
+ldd --version
+nvim .clangd
+nvim Makefile
+nvim PKGBUILD
+history
+nvim commands.log
+mv commands.log assets/commands.sh
+mv assets/commands.sh assets/commands.log
+sudo pacman -S --needed git
+cd ~/Workspace/snu/sem-1/c-fundamentals/assignments/micro/project-39
+git init
+git branch -M main
+history
+nvim assets/commands.log
