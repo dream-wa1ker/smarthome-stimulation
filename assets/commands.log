@@ -31,3 +31,9 @@ git init
 git branch -M main
 history
 nvim assets/commands.log
+git add .
+git commit -m "initial commit"
+history
+nvim assets/commands.log
+git add .
+git commit -m "updated command log"
