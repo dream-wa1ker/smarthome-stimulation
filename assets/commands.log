@@ -37,3 +37,9 @@ history
 nvim assets/commands.log
 git add .
 git commit -m "updated command log"
+mkdir -p assets/images/setup
+mv ~/Pictures/Screenshots/sudo-pacman-syu.png assets/images/setup/
+nvim .gitignore
+git add .
+git commit -m "added setup images"
+
