@@ -4,10 +4,7 @@
 
 ## 1. Problem statement
 
-Develop a Smart Home Device Controller Simulator with Scene Presets and Energy
-Usage Logging. The application should represent devices, maintain their state
-using bit flags, execute scene presets, record energy usage, and display device
-status.
+Develop a Smart Home Device Controller Simulator with Scene Presets and Energy Usage Logging. The application should represent devices, maintain their state using bit flags, execute scene presets, record energy usage, and display device status.
 
 The functions named in the assignment are:
 
@@ -19,32 +16,16 @@ The functions named in the assignment are:
 
 ## 2. Project description
 
-I am planning a C23 terminal application called `smarthome`. The user will create
-groups and devices, control their settings, save named scenes, advance simulated
-time, and inspect power and accumulated consumption. The saved home should remain
-available when the program is opened through another command invocation.
+I am planning a C23 terminal application called `smarthome`. The user will create groups and devices, control their settings, save named scenes, advance simulated time, and inspect power and accumulated consumption. The saved home should remain available when the program is opened through another command invocation.
 
-The design separates three things. A **model** describes a supported device,
-including its defaults, rating, capabilities, and operations. A **group** contains
-entities of exactly one model. An **entity** is one individual device in that
-group. Bedroom fans can be a group using the fan model; Window fan and Bed fan
-can be its entities. Location is optional descriptive text, not another grouping
-system.
+The design separates three things. A **model** describes a supported device, including its defaults, rating, capabilities, and operations. A **group** contains entities of exactly one model. An **entity** is one individual device in that group. Bedroom fans can be a group using the fan model; Window fan and Bed fan can be its entities. Location is optional descriptive text, not another grouping system.
 
-Each entity has its own power state, settings, health, operating seconds, and
-energy counter. A model's function table selects the applicable behaviour.
-A scene stores several addressed actions under one name, such as Night or Away.
-The application processes one command per invocation, with a binary state file
-carrying the home between invocations.
+Each entity has its own power state, settings, health, operating seconds, and energy counter. A model's function table selects the applicable behaviour. A scene stores several addressed actions under one name, such as Night or Away. The application processes one command per invocation, with a binary state file carrying the home between invocations.
 
-The final product will include the C source and headers, Makefile, command-line
-executable, usage instructions, and demonstration cases. The existing header
-contains the data declarations; the source implementation is still planned.
+The final product will include the C source and headers, Makefile, command-line executable, usage instructions, and demonstration cases. The existing header contains the data declarations; the source implementation is still planned.
 
 > [!NOTE]
-> This is a simulation. Model ratings and movement times are program constants.
-> The first version does not connect to physical devices, a network, or a cloud
-> service. Commands are issued sequentially for one local home.
+> This is a simulation. Model ratings and movement times are program constants. The first version does not connect to physical devices, a network, or a cloud service. Commands are issued sequentially for one local home.
 
 ```mermaid
 flowchart TD
@@ -79,10 +60,7 @@ flowchart TD
 | Numeric input | Complete conversion with range checks; no ignored trailing text |
 | Failed commands | No partial device, group, scene, or clock update |
 
-Group and entity creation remain menu driven. A group asks for name and model;
-an entity asks for group, name, and optional location. End-of-input cancels the
-request without leaving a partially created record. Overlong input is rejected
-rather than stored as a truncated name.
+Group and entity creation remain menu driven. A group asks for name and model; an entity asks for group, name, and optional location. End-of-input cancels the request without leaving a partially created record. Overlong input is rejected rather than stored as a truncated name.
 
 ### 3.2 Supported models and options
 
@@ -94,58 +72,30 @@ rather than stored as a truncated name.
 | `0203` Ceiling light | LIGHT | 40 W | Brightness 1–100%, default 100%; 2700–6500 K, default 4000 K |
 | `0301` Automatic door | DOOR | 120 W while moving | Initially closed and unlocked; five-second travel time |
 
-CLI option names are `fan_speed`, `fan_direction`, `brightness`,
-`color_temperature`, `door_open`, and `door_locked`. Directions use `forward`
-or `reverse`; door options use 0 or 1. A tube rejects temperature changes.
-Zero fan speed and zero brightness do not represent OFF; the flags do that.
-Unsupported settings return `SH_UNSUPPORTED_OPERATION`, while invalid values
-for supported settings return `SH_INVALID_VALUE`.
+CLI option names are `fan_speed`, `fan_direction`, `brightness`, `color_temperature`, `door_open`, and `door_locked`. Directions use `forward` or `reverse`; door options use 0 or 1. A tube rejects temperature changes. Zero fan speed and zero brightness do not represent OFF; the flags do that. Unsupported settings return `SH_UNSUPPORTED_OPERATION`, while invalid values for supported settings return `SH_INVALID_VALUE`.
 
 ### 3.3 Flags, health, and door movement
 
-New entities start OFF with model defaults, 100 percent health, zero operating
-time, and zero energy. ON means powered; RUNNING means actively operating.
-Fans and lights set both while ON. A powered stationary door has ON set and
-RUNNING clear. The user can toggle ON, but cannot directly toggle RUNNING.
+New entities start OFF with model defaults, 100 percent health, zero operating time, and zero energy. ON means powered; RUNNING means actively operating. Fans and lights set both while ON. A powered stationary door has ON set and RUNNING clear. The user can toggle ON, but cannot directly toggle RUNNING.
 
-Health is stored as a percentage. Zero is FAILED, 1–49 is DEGRADED, and 50–100
-is GOOD. There is no automatic decay or repair feature. Failed entities reject
-ON and setting changes; OFF, inspection, and eligible removal remain possible.
+Health is stored as a percentage. Zero is FAILED, 1–49 is DEGRADED, and 50–100 is GOOD. There is no automatic decay or repair feature. Failed entities reject ON and setting changes; OFF, inspection, and eligible removal remain possible.
 
-A door must be healthy, ON, unlocked, and stationary before starting movement.
-Its position remains the last settled position until travel completes. Locking
-requires CLOSED and stationary; unlocking requires stationary, including OFF.
-A movement request while busy returns `SH_ENTITY_BUSY`. Switching OFF cancels
-movement and resets the target to the last settled position. Partial opening
-is not represented. The direct single-door `blast` operation produces a destroyed,
-failed, OFF entity and is excluded from scenes.
+A door must be healthy, ON, unlocked, and stationary before starting movement. Its position remains the last settled position until travel completes. Locking requires CLOSED and stationary; unlocking requires stationary, including OFF. A movement request while busy returns `SH_ENTITY_BUSY`. Switching OFF cancels movement and resets the target to the last settled position. Partial opening is not represented. The direct single-door `blast` operation produces a destroyed, failed, OFF entity and is excluded from scenes.
 
 ### 3.4 Scenes, removal, and energy
 
-Scenes can contain power ON, power OFF, and set-option actions. They cannot
-contain other scenes, ticks, delays, creation, removal, logging changes, or blast.
-Actions run in order. A group selector resolves its occupied members at application
-time, including members added after scene creation. Empty groups are valid no-ops.
+Scenes can contain power ON, power OFF, and set-option actions. They cannot contain other scenes, ticks, delays, creation, removal, logging changes, or blast. Actions run in order. A group selector resolves its occupied members at application time, including members added after scene creation. Empty groups are valid no-ops.
 
-Removing an entity requires OFF, not RUNNING, and no scene reference to either
-its exact address or its group's `00` selector. Its energy moves to the retired
-counter before its slot is cleared. Removing a group requires it to be empty and
-unreferenced by any scene action. Reusing a free ID does not reset lifetime energy.
+Removing an entity requires OFF, not RUNNING, and no scene reference to either its exact address or its group's `00` selector. Its energy moves to the retired counter before its slot is cleared. Removing a group requires it to be empty and unreferenced by any scene action. Reusing a free ID does not reset lifetime energy.
 
-The clock advances only through `tick <seconds>`. Waiting between invocations
-consumes no energy. Zero seconds is valid. Energy is stored as integer watt-seconds;
-all products, counters, and aggregate totals must be checked for overflow.
+The clock advances only through `tick <seconds>`. Waiting between invocations consumes no energy. Zero seconds is valid. Energy is stored as integer watt-seconds; all products, counters, and aggregate totals must be checked for overflow.
 
 > [!IMPORTANT]
-> Logging controls text records only. Turning it OFF does not stop simulation,
-> energy calculation, or saving the home. Device state, current watts, and
-> accumulated energy are separate values.
+> Logging controls text records only. Turning it OFF does not stop simulation, energy calculation, or saving the home. Device state, current watts, and accumulated energy are separate values.
 
 ## 4. Suggested data layout
 
-The following layout is already declared in `include/device.h`, except for the
-path structure identified in section 4.9. The blocks contain types and declarations,
-not function bodies. Function requirements are listed separately in section 6.
+The following layout is already declared in `include/device.h`, except for the path structure identified in section 4.9. The blocks contain types and declarations, not function bodies. Function requirements are listed separately in section 6.
 
 ### 4.1 Header, constants, and addresses
 
@@ -177,9 +127,7 @@ typedef struct {
 } entity_address_t;
 ```
 
-The `u` suffix denotes an unsigned constant. The name and location sizes include
-the terminating null byte. `SH_STATE_VERSION` identifies the saved-state format.
-IDs map to array indices by subtracting one, after checking for reserved zero.
+The `u` suffix denotes an unsigned constant. The name and location sizes include the terminating null byte. `SH_STATE_VERSION` identifies the saved-state format. IDs map to array indices by subtracting one, after checking for reserved zero.
 
 ### 4.2 Model identity, kind, flags, and health
 
@@ -224,9 +172,7 @@ typedef struct {
 } entity_health_t;
 ```
 
-The model determines supported behaviour. The kind selects the settings union
-member. Classification is derived from the stored health percentage; it is not
-another field that needs to be updated inside every entity.
+The model determines supported behaviour. The kind selects the settings union member. Classification is derived from the stored health percentage; it is not another field that needs to be updated inside every entity.
 
 ### 4.3 Device settings and tagged union
 
@@ -272,11 +218,7 @@ typedef union {
 } entity_data_t;
 ```
 
-Only the union member selected by the entity kind is used. For a stationary
-door, target equals position and the timer is zero. During movement, the target
-is OPEN or CLOSED, differs from the settled position, and has a nonzero timer.
-A destroyed door has both position fields DESTROYED, zero lock, timer and flags,
-and zero health.
+Only the union member selected by the entity kind is used. For a stationary door, target equals position and the timer is zero. During movement, the target is OPEN or CLOSED, differs from the settled position, and has a nonzero timer. A destroyed door has both position fields DESTROYED, zero lock, timer and flags, and zero health.
 
 ### 4.4 Entity and group records
 
@@ -304,12 +246,9 @@ typedef struct {
 } group_t;
 ```
 
-The UID is implied by the entity's slot. The GID is stored because the file
-contains only created group records and the loader must restore each to its
-correct slot. `entity_count` is the occupied count, not the highest UID.
+The UID is implied by the entity's slot. The GID is stored because the file contains only created group records and the loader must restore each to its correct slot. `entity_count` is the occupied count, not the highest UID.
 
-`ENTITY_NONE` marks an unused entity. OFF and FAILED entities are still occupied.
-Removing one clears its slot without moving the records after it.
+`ENTITY_NONE` marks an unused entity. OFF and FAILED entities are still occupied. Removing one clears its slot without moving the records after it.
 
 ### 4.5 Options, capabilities, and results
 
@@ -352,11 +291,7 @@ typedef enum sh_result {
 } sh_result_t;
 ```
 
-Capabilities are model properties, while flags are entity state. A shared
-LIGHT layout does not imply identical options for all three light models.
-`sh_result_t` returns the outcome to the caller; terminal messages are handled
-by the CLI. Missing scenes and locked/OFF door movement use `SH_INVALID_VALUE`
-with context because the existing enum has no dedicated codes for those cases.
+Capabilities are model properties, while flags are entity state. A shared LIGHT layout does not imply identical options for all three light models. `sh_result_t` returns the outcome to the caller; terminal messages are handled by the CLI. Missing scenes and locked/OFF door movement use `SH_INVALID_VALUE` with context because the existing enum has no dedicated codes for those cases.
 
 ### 4.6 Status snapshots and model dispatch
 
@@ -403,10 +338,7 @@ typedef struct {
 extern const model_descriptor_t supported_models[SH_MODEL_COUNT];
 ```
 
-The status record is temporary output data. The descriptor and operation table
-are runtime catalogue data. They must not be loaded as pointers from a file.
-The three light models use separate power and option wrappers so the correct
-rating and temperature limits are selected despite sharing `ENTITY_LIGHT`.
+The status record is temporary output data. The descriptor and operation table are runtime catalogue data. They must not be loaded as pointers from a file. The three light models use separate power and option wrappers so the correct rating and temperature limits are selected despite sharing `ENTITY_LIGHT`.
 
 ### 4.7 Scenes and action records
 
@@ -438,10 +370,7 @@ typedef struct {
 } scene_t;
 ```
 
-A present scene uses the first `action_count` actions. NONE is valid only in
-unused action slots. For power actions, unused option and value fields are zero.
-Names identify scenes publicly, so compacting scene records during loading does
-not change their user-facing identity. References use addresses, not pointers.
+A present scene uses the first `action_count` actions. NONE is valid only in unused action slots. For power actions, unused option and value fields are zero. Names identify scenes publicly, so compacting scene records during loading does not change their user-facing identity. References use addresses, not pointers.
 
 ### 4.8 File header and home ownership
 
@@ -482,14 +411,9 @@ typedef struct {
 } home_t;
 ```
 
-The file stores one header, then existing group records, then present scene
-records. Group records include their complete fixed entity array. Absent groups
-are omitted as records. The file signature is `SMHM` followed by four zero bytes.
-The header's counts, version, and sizes are checked before records are accepted.
+The file stores one header, then existing group records, then present scene records. Group records include their complete fixed entity array. Absent groups are omitted as records. The file signature is `SMHM` followed by four zero bytes. The header's counts, version, and sizes are checked before records are accepted.
 
-A NULL group pointer means no group at that GID. A scene with `present == 0` is
-unused. Counts must match occupied records. Unused fields and slots are cleared.
-`home_t` must never be saved directly, because it owns pointers.
+A NULL group pointer means no group at that GID. A scene with `present == 0` is unused. Counts must match occupied records. Unused fields and slots are cleared. `home_t` must never be saved directly, because it owns pointers.
 
 ```mermaid
 classDiagram
@@ -511,10 +435,7 @@ classDiagram
     scene_action_t ..> entity_t : target address or group selector
 ```
 
-Slot counts in the diagram do not mean every slot is occupied. A deep copy
-allocates independent groups; assigning `home_t` alone would share their pointers.
-After a successful transfer, the old owned groups are freed once, and the
-transferred temporary owner is cleared.
+Slot counts in the diagram do not mean every slot is occupied. A deep copy allocates independent groups; assigning `home_t` alone would share their pointers. After a successful transfer, the old owned groups are freed once, and the transferred temporary owner is cleared.
 
 The existing header also checks the selected widths at compile time:
 
@@ -527,8 +448,7 @@ static_assert(sizeof(entity_kind_t) == 1, "Entity tag must occupy one byte");
 
 ### 4.9 Planned application paths
 
-`storage.h` will add this runtime-only structure. It is not a saved record.
-The fixed path size is an application limit; truncated paths must be rejected.
+`storage.h` will add this runtime-only structure. It is not a saved record. The fixed path size is an application limit; truncated paths must be rejected.
 
 ```c
 #define SH_PATH_SIZE 4096u
@@ -543,14 +463,12 @@ typedef struct {
 
 ### 5.1 Tasks to complete
 
-1. Define the five catalogue descriptors, defaults, ratings, capabilities, and
-   model operation tables.
+1. Define the five catalogue descriptors, defaults, ratings, capabilities, and model operation tables.
 2. Implement home ownership, deep copying, slot lookup, creation, and removal.
 3. Implement model behaviour and addressed single-entity/group operations.
 4. Add simulation ticks, door movement, energy counters, and checked arithmetic.
 5. Implement named scenes, reference checks, ordered application, and rollback.
-6. Implement path resolution, binary validation, loading, and safe replacement
-   of saved state.
+6. Implement path resolution, binary validation, loading, and safe replacement of saved state.
 7. Add command/energy logs and the persisted logging preference.
 8. Connect argument parsing, menus, display, errors, and exit status.
 9. Verify the behaviour, document usage, and repeat the sample cases.
@@ -582,10 +500,7 @@ build/bin/
     smarthome      generated executable
 ```
 
-The existing Makefile discovers `src/*.c` and uses C23 with warnings enabled.
-Generated build files should be ignored by Git. Core modules accept typed inputs
-and return results; they do not ask menu questions or write state after each
-individual field change. The CLI saves once after an accepted mutating command.
+The existing Makefile discovers `src/*.c` and uses C23 with warnings enabled. Generated build files should be ignored by Git. Core modules accept typed inputs and return results; they do not ask menu questions or write state after each individual field change. The CLI saves once after an accepted mutating command.
 
 ### 5.3 Command execution
 
@@ -621,19 +536,11 @@ sequenceDiagram
     CLI->>CLI: Destroy temporary home and exit
 ```
 
-Help runs without loading state. Queries load and inspect without saving.
-Creation menus collect a complete request before creating a record and defer
-success output until saving succeeds. Exit status is 0 for success, 1 for an
-operation or I/O failure, and 2 for invalid command usage. A logging-only failure
-is a warning after the saved operation.
+Help runs without loading state. Queries load and inspect without saving. Creation menus collect a complete request before creating a record and defer success output until saving succeeds. Exit status is 0 for success, 1 for an operation or I/O failure, and 2 for invalid command usage. A logging-only failure is a warning after the saved operation.
 
 ### 5.4 Scene and group transactions
 
-Scenes operate on a deep copy of the home; group mutations stage the affected
-group. A rejected action discards its working result. Later scene actions see
-successful earlier actions on that same copy. Creation validates definitions
-and value ranges; application additionally validates current power, lock, health,
-and busy conditions.
+Scenes operate on a deep copy of the home; group mutations stage the affected group. A rejected action discards its working result. Later scene actions see successful earlier actions on that same copy. Creation validates definitions and value ranges; application additionally validates current power, lock, health, and busy conditions.
 
 ```mermaid
 sequenceDiagram
@@ -671,10 +578,7 @@ energy_kWh      = energy_ws / 3600000.0
 lifetime energy = retired energy + sum of live entity energies
 ```
 
-OFF or failed entities draw zero. For a moving door, active seconds are the
-smaller of tick duration and remaining travel time. The home clock advances by
-the whole tick. A tick is staged and rejected if any counter or total would
-overflow; display conversion never replaces the integer stored counter.
+OFF or failed entities draw zero. For a moving door, active seconds are the smaller of tick duration and remaining travel time. The home clock advances by the whole tick. A tick is staged and rejected if any counter or total would overflow; display conversion never replaces the integer stored counter.
 
 ### 5.6 Phases of completion
 
@@ -690,19 +594,11 @@ overflow; display conversion never replaces the integer stored counter.
 
 ## 6. Function requirements
 
-The tables list signatures and responsibilities. `static` identifies a private
-source-file helper. The additional interfaces are planned, not already
-implemented. Headers use `device.h`, `<stddef.h>`, and `<stdio.h>` where needed.
+The tables list signatures and responsibilities. `static` identifies a private source-file helper. The additional interfaces are planned, not already implemented. Headers use `device.h`, `<stddef.h>`, and `<stdio.h>` where needed.
 
-Required pointers are non-null, output arguments do not alias inputs, and
-outputs become valid only on success. Record lookup pointers are borrowed;
-callers must not free them or keep them after their home is replaced or destroyed.
-Allocating functions release partial allocations on failure. Unless stated
-otherwise, a rejected mutation leaves the input home unchanged.
+Required pointers are non-null, output arguments do not alias inputs, and outputs become valid only on success. Record lookup pointers are borrowed; callers must not free them or keep them after their home is replaced or destroyed. Allocating functions release partial allocations on failure. Unless stated otherwise, a rejected mutation leaves the input home unchanged.
 
-The five assignment functions are `init_devices`, `toggle_device_flag`,
-`apply_scene`, `log_energy_usage`, and `display_device_status`. All other
-functions support their use through the command-line application.
+The five assignment functions are `init_devices`, `toggle_device_flag`, `apply_scene`, `log_energy_usage`, and `display_device_status`. All other functions support their use through the command-line application.
 
 ### 6.1 Home ownership and device creation — `home.h`, `home.c`
 
@@ -842,42 +738,23 @@ functions support their use through the command-line application.
 
 ### 6.10 Additional interface conditions
 
-- `toggle_device_flag()` accepts only `ENTITY_FLAG_ON`. Unknown masks, several
-  masks together, and direct RUNNING changes are invalid.
-- `get_device_status()` returns one snapshot and rejects UID zero. Its display
-  caller expands group selectors. The shared callback fills common fields;
-  the public query fills watts through the selected descriptor.
-- `find_entity()` and its const version reject UID zero. Group expansion belongs
-  in the control layer. A zero GID is used only as the internal “list all”
-  sentinel for `list_entities()`, not as a valid stored group.
-- Light option wrappers pass the appropriate descriptor to shared helpers.
-  Common light validation/setting handles brightness; model-aware helpers
-  handle supported temperature changes.
-- `validate_scene()` checks definitions using descriptors and range rules,
-  rather than treating every action as an immediate execution request.
-- `apply_scene()` returns a result code, not an action index. The initial CLI
-  reports the scene name and error; no global diagnostic state is required.
-- `validate_home()` returns `SH_INVALID_VALUE` for semantic defects in memory.
-  Loading maps invalid stored content to `SH_INVALID_FILE` without hiding
-  actual allocation or I/O failures.
-- Menus read complete lines and detect oversized input. EOF cancels without
-  saving; the coordinator displays cancellation rather than a device-state error.
-- Output functions returning `void` are followed by stream-error checks in the
-  coordinator. Queries and displays must not mutate the home.
+- `toggle_device_flag()` accepts only `ENTITY_FLAG_ON`. Unknown masks, several masks together, and direct RUNNING changes are invalid.
+- `get_device_status()` returns one snapshot and rejects UID zero. Its display caller expands group selectors. The shared callback fills common fields; the public query fills watts through the selected descriptor.
+- `find_entity()` and its const version reject UID zero. Group expansion belongs in the control layer. A zero GID is used only as the internal “list all” sentinel for `list_entities()`, not as a valid stored group.
+- Light option wrappers pass the appropriate descriptor to shared helpers. Common light validation/setting handles brightness; model-aware helpers handle supported temperature changes.
+- `validate_scene()` checks definitions using descriptors and range rules, rather than treating every action as an immediate execution request.
+- `apply_scene()` returns a result code, not an action index. The initial CLI reports the scene name and error; no global diagnostic state is required.
+- `validate_home()` returns `SH_INVALID_VALUE` for semantic defects in memory. Loading maps invalid stored content to `SH_INVALID_FILE` without hiding actual allocation or I/O failures.
+- Menus read complete lines and detect oversized input. EOF cancels without saving; the coordinator displays cancellation rather than a device-state error.
+- Output functions returning `void` are followed by stream-error checks in the coordinator. Queries and displays must not mutate the home.
 
 ## 7. Sample input and expected output — five cases
 
-These are proposed demonstration cases, not captured runs of an implemented
-program. Each case has its own stated starting home and runs independently.
-In input blocks, `$` marks a shell command; labelled answers below creation
-commands are the responses entered into that menu. Output blocks show the
-relevant results; catalogue listings and repeated prompts are omitted.
+These are proposed demonstration cases, not captured runs of an implemented program. Each case has its own stated starting home and runs independently. In input blocks, `$` marks a shell command; labelled answers below creation commands are the responses entered into that menu. Output blocks show the relevant results; catalogue listings and repeated prompts are omitted.
 
 ### Case 1 — create a group and an entity
 
-**Starting condition:** No state file exists. The first group and entity slots
-are free. This case checks initialisation, menu creation, defaults, and storage
-between separate invocations.
+**Starting condition:** No state file exists. The first group and entity slots are free. This case checks initialisation, menu creation, defaults, and storage between separate invocations.
 
 **Sample input**
 
@@ -917,14 +794,11 @@ Power draw: 0 W
 Energy consumed: 0.000000 Wh
 ```
 
-**Expected effect:** State contains one group and one occupied entity. A later
-query sees the same name, model, and defaults without creating them again.
+**Expected effect:** State contains one group and one occupied entity. A later query sees the same name, model, and defaults without creating them again.
 
 ### Case 2 — control a group and calculate fan energy
 
-**Starting condition:** Group `01` contains two healthy OFF fans, Window fan at
-`01.01` and Bed fan at `01.02`. Both have zero energy and operating time; the
-home clock is zero.
+**Starting condition:** Group `01` contains two healthy OFF fans, Window fan at `01.01` and Bed fan at `01.02`. Both have zero energy and operating time; the home clock is zero.
 
 **Sample input**
 
@@ -952,14 +826,11 @@ Entity 01.02 energy consumed: 30.000000 Wh
 Group 01 energy consumed: 60.000000 Wh
 ```
 
-**Calculation:** Each fan draws 60 W at speed 5. Each uses 108,000 watt-seconds,
-or 30 Wh. The group uses 60 Wh; both operating-time counters become 1800.
+**Calculation:** Each fan draws 60 W at speed 5. Each uses 108,000 watt-seconds, or 30 Wh. The group uses 60 Wh; both operating-time counters become 1800.
 
 ### Case 3 — create and apply the Night scene
 
-**Starting condition:** Group `01` contains two healthy OFF fans at speed 3.
-Group `02` contains one healthy ON bulb. All energy counters and the clock
-are zero. No Night scene exists.
+**Starting condition:** Group `01` contains two healthy OFF fans at speed 3. Group `02` contains one healthy ON bulb. All energy counters and the clock are zero. No Night scene exists.
 
 **Sample input**
 
@@ -1001,13 +872,11 @@ Retired energy: 0.000000 Wh
 Lifetime energy: 0.000000 Wh
 ```
 
-**Expected effect:** Each fan is ON at speed 1 and draws 12 W. The bulb is OFF.
-No energy is added because applying a scene does not advance time.
+**Expected effect:** Each fan is ON at speed 1 and draws 12 W. The bulb is OFF. No energy is added because applying a scene does not advance time.
 
 ### Case 4 — complete door movement across two ticks
 
-**Starting condition:** Entity `01.01` is a healthy OFF door, CLOSED and unlocked,
-with zero counters. The home clock is zero.
+**Starting condition:** Entity `01.01` is a healthy OFF door, CLOSED and unlocked, with zero counters. The home clock is zero.
 
 **Sample input**
 
@@ -1054,16 +923,11 @@ Power draw: 0 W
 Energy: 600 Ws (0.166667 Wh)
 ```
 
-**Calculation:** The second tick charges only the remaining three active seconds.
-Total door energy is 120 × 5 = 600 watt-seconds, although twelve seconds have
-elapsed on the home clock. The powered stationary door then draws zero.
+**Calculation:** The second tick charges only the remaining three active seconds. Total door energy is 120 × 5 = 600 watt-seconds, although twelve seconds have elapsed on the home clock. The powered stationary door then draws zero.
 
 ### Case 5 — reject invalid input and roll back a failed scene
 
-**Starting condition:** Bulb `01.01` is healthy and ON at 100% brightness with
-zero energy. Door `02.01` is healthy and OFF. A saved scene named Away has two
-actions: switch bulb `01.01` OFF, then switch door `02.01` ON. The scene was
-created before the door is destroyed in the following commands.
+**Starting condition:** Bulb `01.01` is healthy and ON at 100% brightness with zero energy. Door `02.01` is healthy and OFF. A saved scene named Away has two actions: switch bulb `01.01` OFF, then switch door `02.01` ON. The scene was created before the door is destroyed in the following commands.
 
 **Sample input**
 
@@ -1101,11 +965,7 @@ Power draw: 0 W
 Energy consumed: 0.000000 Wh
 ```
 
-**Expected effect:** Invalid brightness changes nothing. Blast is a separate
-successful command and stays saved. During scene execution the temporary bulb
-switches OFF, but powering the destroyed door fails. Discarding that scene copy
-preserves the original bulb's ON state. The failed scene does not undo the
-previous blast command or erase any energy.
+**Expected effect:** Invalid brightness changes nothing. Blast is a separate successful command and stays saved. During scene execution the temporary bulb switches OFF, but powering the destroyed door fails. Discarding that scene copy preserves the original bulb's ON state. The failed scene does not undo the previous blast command or erase any energy.
 
 ## 8. Files, logging, and failure handling
 
@@ -1116,31 +976,15 @@ previous blast command or erase any energy.
 | State | `$XDG_STATE_HOME/smarthome/state.bin` | `$HOME/.local/state/smarthome/state.bin` |
 | Logs | `$XDG_CACHE_HOME/smarthome/logs/log-YYYY-MM-DD.log` | `$HOME/.cache/smarthome/logs/log-YYYY-MM-DD.log` |
 
-Only nonempty absolute XDG bases are used; otherwise use the HOME fallback.
-A missing state file initialises an empty home with logging ON. An unreadable,
-truncated, or incompatible existing file produces an error, not a new empty home.
-Raw structure files are specific to this build's layout and byte order. Binary
-storage is not encryption.
+Only nonempty absolute XDG bases are used; otherwise use the HOME fallback. A missing state file initialises an empty home with logging ON. An unreadable, truncated, or incompatible existing file produces an error, not a new empty home. Raw structure files are specific to this build's layout and byte order. Binary storage is not encryption.
 
-A save validates the home, writes a zero-initialised header and records to a
-unique temporary file beside the destination, checks writing, flushing, and
-closing, and renames only after success. Failure retains the previous state
-file and removes temporary output. Power-loss recovery and concurrent writers
-are outside this version's guarantees.
+A save validates the home, writes a zero-initialised header and records to a unique temporary file beside the destination, checks writing, flushing, and closing, and renames only after success. Failure retains the previous state file and removes temporary output. Power-loss recovery and concurrent writers are outside this version's guarantees.
 
 ### 8.2 Logging policy
 
-Command records contain real timestamps, simulated time, invocation, and result.
-Energy snapshots contain current total watts, live energy, retired energy, and
-lifetime energy. User-controlled text is escaped so it cannot add fake log lines.
-Interactive menu conversations are not reconstructed from `argv`.
+Command records contain real timestamps, simulated time, invocation, and result. Energy snapshots contain current total watts, live energy, retired energy, and lifetime energy. User-controlled text is escaped so it cannot add fake log lines. Interactive menu conversations are not reconstructed from `argv`.
 
-The OFF transition is recorded using its previous enabled preference after the
-save result is known. The ON transition is recorded after a successful save
-reenables logging. A failed OFF-to-ON save leaves logging OFF. Energy snapshots
-are written only after accepted saved mutations while the new preference is ON.
-Log write failures warn without undoing committed state; a failed log directory
-must not prevent an otherwise valid state save.
+The OFF transition is recorded using its previous enabled preference after the save result is known. The ON transition is recorded after a successful save reenables logging. A failed OFF-to-ON save leaves logging OFF. Energy snapshots are written only after accepted saved mutations while the new preference is ON. Log write failures warn without undoing committed state; a failed log directory must not prevent an otherwise valid state save.
 
 ### 8.3 Error reporting
 
@@ -1160,9 +1004,7 @@ must not prevent an otherwise valid state save.
 | Filesystem or output failure | `SH_IO_ERROR` |
 | Invalid saved records or incompatible file layout | `SH_INVALID_FILE` |
 
-Errors should identify the operation and relevant target or option. Logging-only
-warnings do not reverse success. An output failure after a save cannot reverse
-that save either; it must be reported without pretending the old state remains.
+Errors should identify the operation and relevant target or option. Logging-only warnings do not reverse success. An output failure after a save cannot reverse that save either; it must be reported without pretending the old state remains.
 
 ## 9. Verification and submission
 
@@ -1179,21 +1021,10 @@ that save either; it must be reported without pretending the old state remains.
 | State files | Round trip, version/signature/size errors, malformed records, invalid references, truncation and trailing bytes |
 | Logging and I/O | OFF/ON transitions, energy while logging is disabled, log warnings and previous-file retention on save failure |
 
-Checks should run with temporary state and cache directories. Compiler sanitizers
-can be used to inspect invalid memory access, leaked allocations, and double frees.
-Record comparisons should inspect fields rather than assume padding bytes match.
-The five sample cases become demonstration targets only after implementation.
+Checks should run with temporary state and cache directories. Compiler sanitizers can be used to inspect invalid memory access, leaked allocations, and double frees. Record comparisons should inspect fields rather than assume padding bytes match. The five sample cases become demonstration targets only after implementation.
 
 ### 9.2 Final deliverables
 
-The project is complete when the five assignment functions are implemented and
-used by the CLI, state survives separate invocations, the sample calculations
-match, and failed operations leave no partial changes. The submission should
-contain source files, headers, Makefile, this design write-up, usage instructions,
-and verified demonstration results.
+The project is complete when the five assignment functions are implemented and used by the CLI, state survives separate invocations, the sample calculations match, and failed operations leave no partial changes. The submission should contain source files, headers, Makefile, this design write-up, usage instructions, and verified demonstration results.
 
-The README should explain building with C23, running
-`./build/bin/smarthome`, supported command forms, file locations, simulation
-assumptions, and known limits. The earlier [plan-2.md](plan-2.md) retains the longer
-per-function discussion; this document arranges the design as an assignment
-statement, layout, task plan, function specification, and sample cases.
+The README should explain building with C23, running `./build/bin/smarthome`, supported command forms, file locations, simulation assumptions, and known limits. The earlier [plan-2.md](plan-2.md) retains the longer per-function discussion; this document arranges the design as an assignment statement, layout, task plan, function specification, and sample cases.
