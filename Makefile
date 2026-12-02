@@ -1,66 +1,59 @@
-# makefile for the smarthome project
-# configure the project.
-PROJECT  := smarthome
-
-SRC_DIR  := src
-INC_DIR  := include
-OBJ_DIR  := build
-BIN_DIR  := $(OBJ_DIR)/bin
-
-TARGET   := $(BIN_DIR)/$(PROJECT)
-
-# Compiler and Flags
-CC       := gcc
-
-CFLAGS   := -std=c23 -Wall -Wextra -Wpedantic -g
-CPPFLAGS := -I$(INC_DIR) -MMD -MP
-
-LDFLAGS  :=
-LDLIBS   :=
-# Automatically detect every .c file inside src/
+PROJECT := smarthome
+CC := gcc
+SRC_DIR := src
+INC_DIR := include
+OBJ_DIR ?= build
+TARGET := $(OBJ_DIR)/bin/$(PROJECT)
+CPPFLAGS := -D_POSIX_C_SOURCE=200809L -I$(INC_DIR) -MMD -MP
+CFLAGS ?= -std=c23 -Wall -Wextra -Wpedantic -g
+LDFLAGS ?=
+LDLIBS ?=
 SRCS := $(wildcard $(SRC_DIR)/*.c)
-
-# Convert src/name.c into build/name.o
 OBJS := $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRCS))
+LIB_OBJS := $(filter-out $(OBJ_DIR)/main.o,$(OBJS))
+TEST_TARGET := $(OBJ_DIR)/bin/test_smarthome
+ALLOCATION_TARGET := $(OBJ_DIR)/bin/test_allocations
 
-# Corresponding dependency files
-DEPS := $(OBJS:.o=.d)
-
-# Build Rules for the Porject
-.PHONY: all build run clean purge
-
+.PHONY: all build run test sanitize clean
 all: build
-
 build: $(TARGET)
 
-# Link all object files into a single executable
 $(TARGET): $(OBJS)
 	@mkdir -p $(@D)
-	@echo "Linking executable: $@"
-	@$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
+	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
-# Compile each .c file into its corresponding .o file
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 	@mkdir -p $(@D)
-	@echo "Compiling: $< -> $@"
-	@$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-# Execute the binary after building.
+$(OBJ_DIR)/test_smarthome.o: tests/test_smarthome.c
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+$(TEST_TARGET): $(OBJ_DIR)/test_smarthome.o $(LIB_OBJS)
+	@mkdir -p $(@D)
+	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
+
+$(OBJ_DIR)/test_allocations.o: tests/test_allocations.c
+	@mkdir -p $(@D)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+$(ALLOCATION_TARGET): $(OBJ_DIR)/test_allocations.o $(LIB_OBJS)
+	@mkdir -p $(@D)
+	$(CC) $(LDFLAGS) -Wl,--wrap=malloc,--wrap=calloc,--wrap=free $^ $(LDLIBS) -o $@
+
 run: build
-	@echo ""
-	@echo "----------------------[$(PROJECT)]----------------------"
-	@./$(TARGET)
+	./$(TARGET)
 
-# Clean the residual packages.
+test: $(TARGET) $(TEST_TARGET) $(ALLOCATION_TARGET)
+	./$(TEST_TARGET)
+	./$(ALLOCATION_TARGET)
+	python3 tests/test_cli.py ./$(TARGET)
+
+sanitize:
+	$(MAKE) OBJ_DIR=build/sanitize CFLAGS='-std=c23 -Wall -Wextra -Wpedantic -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined' LDFLAGS='-fsanitize=address,undefined' test
+
 clean:
-	@echo "Cleaning build artifacts..."
-	@rm -rf $(OBJ_DIR)
+	rm -rf $(OBJ_DIR)
 
-purge: clean
-	@echo "Cleaning package build residues..."
-	@rm -rf pkg srcdir
-	@rm -f *.pkg.tar.zst
-
-# Include the header dependencies automatically.
--include $(DEPS)
-
+-include $(OBJS:.o=.d) $(OBJ_DIR)/test_smarthome.d $(OBJ_DIR)/test_allocations.d
